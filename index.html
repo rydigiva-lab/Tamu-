@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Check-in Manual (Petugas)</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Poppins:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--bg:#4a0f1a;--bg2:#2e070d;--gold:#e2c791;--gold2:#b8924f;--tx:#f3e2d0;--mut:#c9b49a;--line:#8a6a4a;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Poppins',system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{max-width:100%;overflow-x:hidden}
+body{background:radial-gradient(circle at 50% 0,#6a1827,var(--bg) 40%,var(--bg2));background-attachment:fixed;min-height:100svh;color:var(--tx);font:400 15px/1.55 var(--sans);padding:20px 16px 60px}
+.w{max-width:520px;margin:auto}
+.cap{font-size:11.5px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+h1{font:600 32px/1.1 var(--serif);color:var(--gold);letter-spacing:.05em;text-transform:uppercase;margin:4px 0 4px}
+.badge{display:inline-block;margin:6px 0 14px;font-size:12px;padding:3px 12px;border-radius:99px;background:#1e3a5f;color:#a9cbff}
+.card{background:#3a0a0d99;border:1px solid var(--line);border-radius:20px;padding:18px}
+label{display:block;font-size:13px;color:var(--gold);margin:14px 0 6px}label:first-child{margin-top:0}
+input[type=text]{width:100%;font:18px var(--sans);padding:14px;border-radius:12px;border:1px solid var(--line);background:#2e070d;color:var(--tx)}
+.num{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.num button,.pil button{font:500 18px var(--sans);padding:13px 0;border-radius:12px;border:1px solid var(--line);background:none;color:var(--tx);cursor:pointer}
+.pil{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pil button{font-size:15px}
+.num button.on,.pil button.on{background:var(--gold);color:#3a0a0d;border-color:var(--gold)}
+.go{width:100%;margin-top:20px;font:500 16px var(--sans);padding:15px;border:0;border-radius:99px;background:linear-gradient(120deg,#f0dcae,#b8924f);color:#3a0a0d;cursor:pointer}.go:disabled{opacity:.6}
+.msg{min-height:22px;margin-top:12px;font-size:14px}.msg.ok{color:#7bd89a}.msg.er{color:#ff9a9a}
+h2{font:600 20px var(--serif);color:var(--gold);letter-spacing:.06em;text-transform:uppercase;margin:22px 0 6px}
+.li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #8a6a4a55;font-size:14px}.li:last-child{border:0}.li b{font-weight:500;overflow-wrap:anywhere}.li span{color:var(--mut);flex:none}
+.mut{color:var(--mut);font-size:13px}
+</style></head>
+<body><div class="w">
+<p class="cap">Untuk petugas</p><h1>Check-in Manual</h1><span class="badge">Tamu tanpa HP</span>
+<div class="card">
+ <label for="nm">Nama tamu</label><input id="nm" type="text" maxlength="80" autocomplete="off" placeholder="Nama tamu / keluarga">
+ <label>Jumlah orang</label><div class="num" id="nn"></div>
+ <label>Dari mempelai mana</label><div class="pil" id="pp"><button data-v="Mempelai Pria">Mempelai Pria</button><button data-v="Mempelai Wanita">Mempelai Wanita</button></div>
+ <button class="go" id="go">Catat Kehadiran</button><p class="msg" id="ms"></p>
+</div>
+<h2>Dicatat di perangkat ini</h2><p class="mut" id="cn">Belum ada.</p><div id="ls"></div>
+</div>
+<script>
+const SB=supabase.createClient('https://qscsbuenpedetzkxdsqx.supabase.co','sb_publishable_gqI3QOmMzGLRluIgrQjR8w_kIR64W-R');
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let jml=1,pihak='',LOG=[];
+$('#nn').innerHTML=[1,2,3,4,5].map(i=>`<button data-v="${i}" class="${i===1?'on':''}">${i}</button>`).join('');
+$('#nn').onclick=e=>{const b=e.target.closest('button');if(!b)return;jml=+b.dataset.v;document.querySelectorAll('#nn button').forEach(x=>x.classList.toggle('on',x===b))};
+$('#pp').onclick=e=>{const b=e.target.closest('button');if(!b)return;pihak=b.dataset.v;document.querySelectorAll('#pp button').forEach(x=>x.classList.toggle('on',x===b))};
+function log(){$('#cn').textContent=LOG.length?LOG.length+' tamu · '+LOG.reduce((s,x)=>s+x.n,0)+' orang':'Belum ada.';$('#ls').innerHTML=LOG.map(x=>`<div class="li"><b>${esc(x.nama)}</b><span>${x.n} orang · ${esc(x.t)}</span></div>`).join('')}
+$('#go').onclick=async()=>{const nama=$('#nm').value.trim(),m=$('#ms');m.className='msg er';
+ if(!nama){m.textContent='Isi nama tamu dulu.';return}if(!pihak){m.textContent='Pilih dari mempelai mana.';return}
+ const b=$('#go');b.disabled=true;m.className='msg';m.textContent='Mengirim…';
+ try{const {error}=await SB.from('checkin_lokasi').insert({nama,jumlah_orang:jml,pihak_mempelai:pihak,metode:'manual',waktu:new Date().toISOString()});if(error)throw error;
+  LOG.unshift({nama,n:jml,t:new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})});log();
+  m.className='msg ok';m.textContent='✓ '+nama+' tercatat ('+jml+' orang).';$('#nm').value='';jml=1;pihak='';
+  document.querySelectorAll('#nn button').forEach((x,i)=>x.classList.toggle('on',i===0));document.querySelectorAll('#pp button').forEach(x=>x.classList.remove('on'));$('#nm').focus()}
+ catch(e){m.className='msg er';m.textContent='Gagal mengirim. Periksa sinyal lalu coba lagi.';console.error(e)}
+ b.disabled=false};
+</script></body></html>
